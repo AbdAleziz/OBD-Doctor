@@ -5,9 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# مطلوب لنشر الإصدار تلقائياً في تبويب Releases
+# أقل صلاحية افتراضياً: القراءة فقط. الكتابة تُمنح للوظيفة وحدها (نشر الإصدار)
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -17,6 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       APP_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
@@ -58,20 +60,24 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           PUBLISHING: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          # مفتاح التوقيع الحقيقي لا يُفكّ إلا عند النشر من الفرع الرئيسي: بناء طلب دمج (PR)
+          # يشغّل كود غير مراجَع (سكربتات gradle مثلاً) فلا يجوز أن يرى المفتاح أبداً
+          if [ "$PUBLISHING" = "true" ]; then
+            if [ -z "$KEYSTORE_BASE64" ]; then
+              echo "أسرار التوقيع غير موجودة. أضف KEYSTORE_BASE64 و KEYSTORE_PASSWORD و KEY_ALIAS و KEY_PASSWORD" >&2
+              echo "وإلا يُوقَّع الـ APK بمفتاح مؤقت ولن يُثبَّت فوق النسخة القديمة." >&2
+              exit 1
+            fi
+            umask 077
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          elif [ "$PUBLISHING" = "true" ]; then
-            echo "أسرار التوقيع غير موجودة. أضف KEYSTORE_BASE64 و KEYSTORE_PASSWORD و KEY_ALIAS و KEY_PASSWORD" >&2
-            echo "وإلا يُوقَّع الـ APK بمفتاح مؤقت ولن يُثبَّت فوق النسخة القديمة." >&2
-            exit 1
           fi
 
       - name: بناء الـ APK (يعمل على كل المعالجات)
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PATH != '' && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ env.KEYSTORE_PATH != '' && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ env.KEYSTORE_PATH != '' && secrets.KEY_PASSWORD || '' }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: تسمية ملف الـ APK
@@ -103,11 +109,14 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
-      # بعد نجاح البناء على الفرع الرئيسي: ينشر الـ APK في تبويب Releases تلقائياً
+      # بعد نجاح البناء على الفرع الرئيسي: ينشر الـ APK في تبويب Releases تلقائياً.
+      # prerelease: true حتى لا يصل بناء الدفع العادي إلى المستخدمين:
+      # إصدارات التحديث للمستخدمين هي فقط إصدارات الوسوم (v*.*.*) في release.yml.
       - name: نشر Release على GitHub
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          prerelease: true
           tag_name: build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           name: ObdDoctor ${{ env.APP_VERSION_NAME }}

@@ -60,6 +60,7 @@ import com.obddoctor.data.ChecklistTemplate
 import com.obddoctor.data.FaultCode
 import com.obddoctor.data.FaultLogStore
 import com.obddoctor.data.FaultSnapshot
+import com.obddoctor.obd.FreezeFrame
 import com.obddoctor.data.FuelTrimRecord
 import com.obddoctor.data.FuelTrimStore
 import com.obddoctor.data.DocumentController
@@ -87,6 +88,7 @@ import com.obddoctor.data.LogSample
 import com.obddoctor.data.LogSession
 import com.obddoctor.data.MeasurePhase
 import com.obddoctor.data.SessionRecorder
+import com.obddoctor.update.UpdateCenter
 import com.obddoctor.data.SessionStore
 import com.obddoctor.data.ImportMode
 import com.obddoctor.data.ImportOutcome
@@ -151,6 +153,8 @@ data class FaultUi(
     val items: List<Fault> = emptyList(),
     /** أكواد دائمة (وضع 0A)؛ null = السيارة لا تدعمه (تظهر NA). */
     val permanent: List<String>? = null,
+    /** إطار التجميد المقروء مع الأكواد المخزنة؛ يُحفظ مع لقطة السجل. */
+    val freeze: FreezeFrame = FreezeFrame(),
 )
 
 data class DiagUi(
@@ -324,7 +328,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
     /** عدد الحساسات التي أعلنت السيارة دعمها (كل الأوضاع المعروفة لا الأوضاع التي يعرضها التطبيق فقط). */
     val supportedCount = MutableStateFlow<Int?>(null)
 
-    private val prefs by lazy { getApplication<Application>().getSharedPreferences("dash", 0) }
+    private val prefs by lazy { getApplication<Application>().getSharedPreferences("dash", android.content.Context.MODE_PRIVATE) }
 
     /** الإعدادات: تُحفظ في ذاكرة التطبيق فتبقى بين مرات التشغيل. */
     val settings = MutableStateFlow(
@@ -743,6 +747,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         trimIdleSamples.clear()
         trimCruiseSamples.clear()
         trimDtcs = null
+        trimPending = null
         fuelTrim.value = FuelTrimUi()
         elm?.close()
         elm = null
@@ -1187,6 +1192,18 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
             val stored = e.readDtcs("03")
             val pending = e.readDtcs("07")
             val permanent = e.readDtcs("0A")
+            // إطار التجميد يضيع عند مسح الأعطال، فيُقرأ مع الأكواد. فشله لا يُضيّع الأكواد.
+            val frame = if (stored.isNullOrEmpty()) {
+                FreezeFrame()
+            } else {
+                try {
+                    e.readFreezeFrameData()
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (ex: Exception) {
+                    FreezeFrame()
+                }
+            }
             // انقطع الاتصال أو تغيّرت الوحدة أثناء القراءة: النتيجة لا تخص الحالة الحالية
             if (elm !== e || ecu.value != ecuAtStart) {
                 // بقاء loading=true هنا يعلّق الشاشة (المؤشر والزر والقراءة التلقائية) للأبد
@@ -1206,6 +1223,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
                         .distinctBy { it.code },
                     clearFailed = clearFailed,
                     permanent = permanent,
+                    freeze = frame,
                 )
             }
             // السجل يحتفظ تلقائياً بالأكواد المقروءة مع التاريخ والسيارة
@@ -1346,12 +1364,15 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         if (s == null) return
         recording.value = RecordingState(active = true, samples = 0, startedAt = s.startedAt, pids = pids)
         liveChart.value = emptyList()
+        // تسجيل session جارٍ: لا يُعرض خيار بدء تنزيل التحديث
+        UpdateCenter.onRecordingStateChanged(true)
     }
 
     /** يوقف التسجيل ويحفظ الجلسة على القرص. */
     fun stopRecording() {
         val s = recorder.stop()
         if (s != null) sessions.value = sessionStore.list()
+        UpdateCenter.onRecordingStateChanged(false)
         recording.value = RecordingState(
             active = false,
             samples = recorder.sampleCount,
@@ -1364,6 +1385,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelRecording() {
         recorder.cancel()
         recording.value = RecordingState()
+        UpdateCenter.onRecordingStateChanged(false)
         liveChart.value = emptyList()
         sessions.value = sessionStore.list()
     }
@@ -1423,6 +1445,8 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
             runtimeSinceClear = live.value[Pid.RUNTIME_CLEAR],
             // القيم الحية لحظة الالتقاط: تُستعمل في جدول «قبل / بعد» بتقرير الإصلاح
             live = KEY_LIVE_PIDS.mapNotNull { p -> live.value[p]?.let { p.name to it } }.toMap(),
+            freezeDtc = ui.freeze.dtc,
+            freeze = ui.freeze.values.mapKeys { it.key.name },
         )
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { faultLogStore.append(snap) }
@@ -1904,6 +1928,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
 
     /** أكواد الأعطال المخزنة (تُقرأ مرة واحدة قبل الحكم). null = لم تُقرأ. */
     private var trimDtcs: List<String>? = null
+    private var trimPending: List<String>? = null
 
     /**
      * الفحص المبدئي: هل السيارة تصلح للتحليل؟ (ديزل أو بلا تعديل وقود)
@@ -1981,6 +2006,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         // قياس جديد من أوله: لا نعيد استعمال أكواد قُرئت في قياس سابق (قد تكون مُسحت أو لسيارة أخرى)
         if (step == TrimStep.IDLE) {
             trimDtcs = null
+            trimPending = null
             trimCruiseSamples.clear()
         }
 
@@ -2091,6 +2117,9 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
                 if (trimDtcs == null) {
                     trimDtcs = runCatching { e.readDtcs("03") }.getOrNull()
                 }
+                if (trimPending == null) {
+                    trimPending = runCatching { e.readDtcs("07") }.getOrNull()
+                }
                 val result = FuelTrimAnalysis.analyze(
                     TrimRun(
                         idle = trimIdleSamples.toList(),
@@ -2099,6 +2128,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
                         trimSupported = fuelTrim.value.trimSupported,
                         dtcCount = trimDtcs?.size,
                         dtcCodes = trimDtcs.orEmpty(),
+                        pendingCodes = trimPending.orEmpty(),
                     ),
                 )
                 fuelTrim.update {
@@ -2170,6 +2200,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         trimIdleSamples.clear()
         trimCruiseSamples.clear()
         trimDtcs = null
+        trimPending = null
         fuelTrim.value = FuelTrimUi()
         if (conn.value is Conn.Connected) prepareFuelTrim()
     }
@@ -2195,6 +2226,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
             causes = r.causes,
             dtcCount = r.dtcCount,
             dtcCodes = r.dtcCodes,
+            pendingCodes = r.pendingCodes,
             coolantC = r.coolantC,
             banks = r.banks,
             samples = fuelTrim.value.allSamples,

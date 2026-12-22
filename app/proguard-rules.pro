@@ -5,6 +5,10 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
+# عامل فحص التحديثات: ينشئه WorkManager بالانعكاس من اسمه، فلا يجوز أن يحذفه R8
+-keep class com.obddoctor.update.UpdateWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+
 # أسماء عناصر Pid تُحفظ نصاً في SharedPreferences (ترتيب الشاشة والحساسات المختارة) وتُقرأ بـ .name،
 # فلا يجوز أن يغيّر R8 هذا التعداد (تحويل لأرقام أو إعادة تسمية) وإلا ضاعت إعدادات المستخدم.
 -keep enum com.obddoctor.obd.Pid { *; }

@@ -169,6 +169,8 @@ private fun MainShell(vm: ObdViewModel) {
 
     if (showConnect) ConnectSheet(vm) { showConnect = false }
     if (showPicker) SensorPickerDialog(vm) { showPicker = false }
+    // نافذة التحديث وشريط التنزيل فوق كل التبويبات (التنزيل يستمر عند التبديل أو التدوير)
+    UpdateHost()
 }
 
 @Composable

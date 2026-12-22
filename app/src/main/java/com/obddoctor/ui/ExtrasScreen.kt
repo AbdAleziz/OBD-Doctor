@@ -31,8 +31,10 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.obddoctor.Conn
 import com.obddoctor.LocalePrefs
@@ -59,6 +62,9 @@ import com.obddoctor.obd.Thresholds
 import com.obddoctor.obd.UnitPrefs
 import com.obddoctor.obd.UnitSet
 import com.obddoctor.obd.Units
+import com.obddoctor.update.UpdateCenter
+import com.obddoctor.update.UpdateEvent
+import com.obddoctor.update.UpdatePhase
 import java.util.Locale
 
 /** رابط التواصل مع المطوّر على تيليجرام. */
@@ -235,6 +241,32 @@ fun ExtrasScreen(vm: ObdViewModel, onOpenConnect: () -> Unit) {
     val backupLastAt by vm.backupLastAt.collectAsStateWithLifecycle()
     val car by vm.car.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
+
+    // ---------------- التحديثات ----------------
+    val updateState by UpdateCenter.state.collectAsStateWithLifecycle()
+    val requestNotificationPermission = rememberNotificationPermissionRequester()
+    val appVersionName = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty() }
+            .getOrDefault("")
+    }
+    val appVersionCode = remember {
+        runCatching {
+            PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0))
+        }.getOrDefault(0L)
+    }
+
+    // نتيجة الفحص اليدوي تظهر كرسالة قصيرة (لا تبقى في الشاشة)
+    LaunchedEffect(Unit) {
+        UpdateCenter.events.collect { event ->
+            val message = when (event) {
+                is UpdateEvent.UpToDate -> ctx.getString(R.string.upd_up_to_date)
+                is UpdateEvent.CheckFailed -> ctx.getString(R.string.upd_check_failed)
+                is UpdateEvent.Available -> ctx.getString(R.string.upd_available_title)
+                is UpdateEvent.Failed -> ctx.getString(updateErrorRes(event.error))
+            }
+            Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     // السيارة المستهدَفة: المتصلة الآن أولاً، ثم أول سيارة مسجّلة
     val targetVin = car?.vin?.takeIf { it.isNotBlank() }
@@ -754,6 +786,38 @@ fun ExtrasScreen(vm: ObdViewModel, onOpenConnect: () -> Unit) {
                 color = Ink.textDim,
                 modifier = Modifier.padding(top = 6.dp),
             )
+            HorizontalDivider(color = Ink.line, modifier = Modifier.padding(vertical = 10.dp))
+            // ---------------- التحديثات ----------------
+            Text(stringResource(R.string.upd_section_title), fontSize = 14.sp, color = Ink.text)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.upd_current_version), fontSize = 12.sp, color = Ink.muted)
+                    LtrText(
+                        text = stringResource(R.string.upd_version_value, appVersionName, appVersionCode),
+                        fontSize = 14.sp,
+                    )
+                }
+                Button(
+                    onClick = {
+                        // الفحص اليدوي يتجاوز فاصل الست ساعات، ويُنشئ إذن الإشعارات عند الحاجة
+                        requestNotificationPermission()
+                        UpdateCenter.checkNow(ctx)
+                    },
+                    enabled = updateState.phase != UpdatePhase.CHECKING,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink.accent, contentColor = Ink.bg),
+                ) {
+                    Text(
+                        stringResource(
+                            if (updateState.phase == UpdatePhase.CHECKING) R.string.upd_checking else R.string.upd_check_button,
+                        ),
+                        fontSize = 13.sp,
+                    )
+                }
+            }
             HorizontalDivider(color = Ink.line, modifier = Modifier.padding(vertical = 10.dp))
             Text(stringResource(R.string.extra_tips), fontSize = 14.sp, color = Ink.text)
             Text(

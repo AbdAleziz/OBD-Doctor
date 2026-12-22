@@ -55,6 +55,10 @@ data class FaultSnapshot(
     val distanceSinceClear: Float? = null,
     val runtimeSinceClear: Float? = null,
     val live: Map<String, Float> = emptyMap(),
+    /** الكود الذي سجّل إطار التجميد؛ null إن لم يُقرأ. */
+    val freezeDtc: String? = null,
+    /** قيم إطار التجميد (اسم [Pid] ← القيمة). */
+    val freeze: Map<String, Float> = emptyMap(),
 ) {
     /** نصوص الكودات فقط (للمقارنة السريعة). */
     val codeSet: Set<String> get() = codes.map { it.code }.toSet()

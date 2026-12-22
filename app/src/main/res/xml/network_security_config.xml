@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- يمنع أي اتصال غير مشفّر عبر HTTP. (اتصال ELM327 عبر الواي فاي مقبس TCP مباشر ولا يتأثر بهذا) -->
+<!-- يمنع أي اتصال غير مشفّر عبر HTTP، ويثق بشهادات النظام فقط (لا شهادات يثبّتها مستخدم أو تطبيق آخر،
+     فلا يُعترض HTTPS بشهادة مزوّرة). اتصال ELM327 عبر الواي فاي مقبس TCP مباشر ولا يتأثر بهذا. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>

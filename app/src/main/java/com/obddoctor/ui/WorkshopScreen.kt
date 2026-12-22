@@ -64,6 +64,8 @@ fun FormField(
     keyboard: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    /** حقل سرّي (كلمة مرور): نقاط بدل النص، ولوحة مفاتيح بلا إكمال تلقائي ولا تعلّم. */
+    secret: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -71,7 +73,16 @@ fun FormField(
         label = { Text(label, fontSize = 14.sp) },
         singleLine = singleLine,
         minLines = minLines,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        visualTransformation = if (secret) {
+            androidx.compose.ui.text.input.PasswordVisualTransformation()
+        } else {
+            androidx.compose.ui.text.input.VisualTransformation.None
+        },
+        keyboardOptions = if (secret) {
+            KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false)
+        } else {
+            KeyboardOptions(keyboardType = keyboard)
+        },
         textStyle = TextStyle(fontSize = 17.sp, color = Ink.text),
         modifier = modifier.fillMaxWidth(),
     )

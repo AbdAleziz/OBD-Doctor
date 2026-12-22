@@ -3,6 +3,7 @@ package com.obddoctor
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -21,6 +22,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.obddoctor.ui.App
 import com.obddoctor.ui.AppTheme
+import com.obddoctor.update.UpdateCenter
+import com.obddoctor.update.UpdateNotifier
 import java.io.File
 import java.util.Locale
 
@@ -126,5 +129,27 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { App(vm) } }
         // حماية من التراكب (Tapjacking): تُتجاهل اللمسات إذا كانت نافذة أخرى تغطي التطبيق
         window.decorView.filterTouchesWhenObscured = true
+        // فحص التحديثات عند فتح التطبيق (مرة كل 6 ساعات على الأكثر).
+        // فتح التطبيق من إشعار التحديث يعرض النافذة فوراً متجاهلاً فاصل الست ساعات.
+        val fromNotification = intent?.getBooleanExtra(UpdateNotifier.EXTRA_SHOW_UPDATE, false) == true
+        UpdateCenter.onAppStart(this, fromNotification)
+    }
+
+    /** نقر إشعار التحديث على تطبيق مفتوح: تُعرض نافذة التحديث. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(UpdateNotifier.EXTRA_SHOW_UPDATE, false)) {
+            UpdateCenter.showUpdate(this)
+        }
+    }
+
+    /**
+     * العودة إلى التطبيق بعد إعدادات «تثبيت من مصادر غير معروفة»:
+     * إن سمح النظام الآن أكمل التثبيت تلقائياً.
+     */
+    override fun onResume() {
+        super.onResume()
+        UpdateCenter.onActivityResumed(this)
     }
 }

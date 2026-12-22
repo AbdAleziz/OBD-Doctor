@@ -154,6 +154,12 @@ class FaultLogStore(private val file: File, private val maxEntries: Int = 400) {
             s.live.toSortedMap().forEach { (k, v) -> lv.put(k, v.toDouble()) }
             o.put("live", lv)
         }
+        s.freezeDtc?.let { o.put("freezeDtc", it) }
+        if (s.freeze.isNotEmpty()) {
+            val fr = JSONObject()
+            s.freeze.toSortedMap().forEach { (k, v) -> fr.put(k, v.toDouble()) }
+            o.put("freeze", fr)
+        }
         return o
     }
 
@@ -173,6 +179,13 @@ class FaultLogStore(private val file: File, private val maxEntries: Int = 400) {
         o.optJSONObject("live")?.let { lv ->
             for (k in lv.keys()) live[k] = lv.optDouble(k, 0.0).toFloat()
         }
+        val freeze = HashMap<String, Float>()
+        o.optJSONObject("freeze")?.let { fr ->
+            for (k in fr.keys()) {
+                val v = fr.optDouble(k)
+                if (!v.isNaN()) freeze[k] = v.toFloat()
+            }
+        }
         return FaultSnapshot(
             id = o.optString("id"),
             vin = o.optString("vin"),
@@ -184,6 +197,8 @@ class FaultLogStore(private val file: File, private val maxEntries: Int = 400) {
             distanceSinceClear = if (o.has("dist")) o.optDouble("dist").toFloat() else null,
             runtimeSinceClear = if (o.has("runtime")) o.optDouble("runtime").toFloat() else null,
             live = live,
+            freezeDtc = o.optString("freezeDtc").takeIf { it.isNotBlank() },
+            freeze = freeze,
         )
     }
 

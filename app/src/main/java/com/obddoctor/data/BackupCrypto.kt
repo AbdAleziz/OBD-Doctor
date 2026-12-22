@@ -22,8 +22,17 @@ object BackupCrypto {
     /** خوارزمية تفريع المفتاح. */
     const val KDF_ALGO = "PBKDF2WithHmacSHA256"
 
-    /** عدد دورات التفريع (أعلى = أبطأ وأقوى). */
-    const val ITERATIONS = 210_000
+    /**
+     * عدد دورات التفريع (أعلى = أبطأ وأقوى). 600 ألف هو توصية OWASP الحالية لـ PBKDF2-HMAC-SHA256.
+     * العدد يُكتب داخل الملف، فتبقى النسخ القديمة (210 ألف) قابلة للفتح.
+     */
+    const val ITERATIONS = 600_000
+
+    /** أدنى عدد دورات يُقبل عند الفتح: ملف بدورات ضعيفة لا يُفتح (يمنع إضعاف التفريع بتعديل الترويسة). */
+    const val MIN_ITERATIONS = 100_000
+
+    /** أقصر كلمة مرور تُقبل عند التشفير (حرف). */
+    const val MIN_PASSWORD_CHARS = 8
 
     /**
      * أقصى عدد دورات يُقبل من ملف خارجي. الرقم يُقرأ من الملف نفسه، فلولا هذا السقف لعلّق ملفٌ
@@ -83,7 +92,9 @@ object BackupCrypto {
             val iv = Base64.getDecoder().decode(envelope.optString("iv"))
             val data = Base64.getDecoder().decode(envelope.optString("data"))
             val iterations = kdf.optInt("iterations", ITERATIONS)
-            if (iterations !in 1..MAX_ITERATIONS) return null
+            if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) return null
+            // أطوال المعاملات تُفحص صراحةً: ملح قصير أو متجه غير 12 بايت = ملف غير سليم
+            if (salt.size < SALT_BYTES || iv.size != IV_BYTES || data.size < TAG_BITS / 8) return null
             val key = deriveKey(password, salt, iterations)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
@@ -97,10 +108,20 @@ object BackupCrypto {
 
     /** يفكّ مشتق المفتاح من كلمة المرور والملح (PBKDF2). */
     private fun deriveKey(password: String, salt: ByteArray, iterations: Int = ITERATIONS): SecretKeySpec {
-        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, KEY_BITS)
-        val factory = SecretKeyFactory.getInstance(KDF_ALGO)
-        val bytes = factory.generateSecret(spec).encoded
-        spec.clearPassword()
-        return SecretKeySpec(bytes, "AES")
+        val chars = password.toCharArray()
+        val spec = PBEKeySpec(chars, salt, iterations, KEY_BITS)
+        try {
+            val factory = SecretKeyFactory.getInstance(KDF_ALGO)
+            val bytes = factory.generateSecret(spec).encoded
+            return try {
+                SecretKeySpec(bytes, "AES")
+            } finally {
+                // SecretKeySpec ينسخ المصفوفة، فنمسح الأصل من الذاكرة
+                java.util.Arrays.fill(bytes, 0.toByte())
+            }
+        } finally {
+            spec.clearPassword()
+            java.util.Arrays.fill(chars, '\u0000')
+        }
     }
 }

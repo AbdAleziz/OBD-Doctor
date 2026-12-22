@@ -5,12 +5,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * كل مفتاح جديد (qt_ / rem_ / st_ / bkr_) موجود في الملفين وبنفس الاسم،
+ * كل مفتاح جديد (qt_ / rem_ / st_ / bkr_ / upd_) موجود في الملفين وبنفس الاسم،
  * ولا قيمته فارغة.
  */
 class StringKeysTest {
 
-    private val prefixes = listOf("qt_", "rem_", "st_", "bkr_")
+    private val prefixes = listOf("qt_", "rem_", "st_", "bkr_", "upd_")
 
     @Test fun every_new_key_exists_in_both_languages() {
         val ar = TestStrings.load("values")

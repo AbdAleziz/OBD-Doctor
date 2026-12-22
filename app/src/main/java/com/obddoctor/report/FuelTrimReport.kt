@@ -126,10 +126,10 @@ object FuelTrimReport {
             context.getString(R.string.ft_report_verdict) + ": " + verdictText(context, rec.verdict),
         )
         // كود خليط فقير مخزّن + تعديل موجب عالٍ: السبب المحتمل في سطر الحكم نفسه
-        FuelTrimAnalysis.leanCodeLinks(rec.banks, rec.dtcCodes).forEach { link ->
+        FuelTrimAnalysis.leanCodeLinks(rec.banks, rec.dtcCodes, rec.pendingCodes).forEach { link ->
             w.wrap(
                 Paint(body).apply { typeface = w.bold },
-                context.getString(R.string.ft_lean_link, link.code, trimText(link.totalPct), bankText(context, link.bank)),
+                context.getString(if (link.pending) R.string.ft_lean_link_pending else R.string.ft_lean_link, link.code, trimText(link.totalPct), bankText(context, link.bank)),
             )
             when (link.pattern) {
                 TrimCauseId.VACUUM_LEAK -> w.wrap(w.advicePaint(), "   " + context.getString(R.string.ft_lean_link_vacuum))

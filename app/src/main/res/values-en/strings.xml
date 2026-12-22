@@ -631,6 +631,7 @@
     <string name="bk_password">Backup password</string>
     <string name="bk_password_optional">File password (if encrypted)</string>
     <string name="bk_export_ok">Backup exported</string>
+    <string name="bk_password_short">Password too short: use at least 8 characters</string>
     <string name="bk_export_failed">Could not export the backup</string>
     <string name="bk_import_done">Import finished</string>
     <string name="bk_import_failed">Could not read the file</string>
@@ -859,6 +860,7 @@
     <string name="ft_saved_none">No saved result for this car yet</string>
     <string name="ft_dtc_count">Stored DTCs: %1$d</string>
     <string name="ft_lean_link">Code %1$s (lean mixture) is stored with a high positive fuel trim of %2$s on %3$s: the live data supports the code. Likely cause: a vacuum leak, weak fuel delivery, or a dirty air flow (MAF) sensor</string>
+    <string name="ft_lean_link_pending">Code %1$s (lean mixture) is pending (not yet confirmed) with a high positive fuel trim of %2$s on %3$s: the live data supports the code. Likely cause: a vacuum leak, weak fuel delivery, or a dirty air flow (MAF) sensor</string>
     <string name="ft_lean_link_vacuum">The trim pattern (worse at idle, improving with speed) points to a vacuum leak</string>
     <string name="ft_lean_link_fuel">The trim pattern (positive in both steps, no improvement) points to weak fuel delivery or a dirty air flow sensor</string>
     <string name="ft_report_verdict">Verdict</string>
@@ -1176,4 +1178,37 @@
     <string name="look_sunset_f3">Lively and eye-catching</string>
     <string name="extra_unit_all">All</string>
     <string name="extra_demo_warn">Warning: this mode shows fake numbers (RPM, temperature, battery…), not readings from your car. It is only for previewing the app without a car. Turn it off before diagnosing a real car so you don\'t rely on wrong readings.</string>
+
+    <!-- ===== Updates (GitHub Releases) ===== -->
+    <string name="upd_section_title">Updates</string>
+    <string name="upd_current_version">Current version</string>
+    <string name="upd_version_value">%1$s (%2$d)</string>
+    <string name="upd_check_button">Check for updates</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_available_title">New update available</string>
+    <string name="upd_version_label">Version</string>
+    <string name="upd_size_label">Size</string>
+    <string name="upd_size_value">%1$s MB</string>
+    <string name="upd_notes_label">Release notes</string>
+    <string name="upd_update_now">Update now</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_up_to_date">You are up to date</string>
+    <string name="upd_check_failed">Could not check for updates</string>
+    <string name="upd_offline">No internet connection</string>
+    <string name="upd_bad_response">Could not read the update information</string>
+    <string name="upd_downloading">Downloading update</string>
+    <string name="upd_of">of</string>
+    <string name="upd_cancel_download">Cancel download</string>
+    <string name="upd_download_failed">Update download failed</string>
+    <string name="upd_retry">Retry</string>
+    <string name="upd_verify_failed">Update file verification failed</string>
+    <string name="upd_no_space">Not enough free space to download the update</string>
+    <string name="upd_recording_active">Cannot start the download while an OBD session is being recorded</string>
+    <string name="upd_install_permission_title">Allow installing apps</string>
+    <string name="upd_install_permission_body">To install the update, this app needs permission to install apps from unknown sources. System settings will open; return to the app and the installation continues automatically.</string>
+    <string name="upd_open_settings">Open settings</string>
+    <string name="upd_install_failed">Could not open the system installer</string>
+    <string name="upd_notify_channel">App updates</string>
+    <string name="upd_notify_title">New update available</string>
+    <string name="upd_notify_text">Version %1$s is ready to install</string>
 </resources>

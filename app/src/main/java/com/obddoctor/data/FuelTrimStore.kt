@@ -36,6 +36,7 @@ data class FuelTrimRecord(
     val dtcCount: Int?,
     /** أكواد الأعطال المخزنة. */
     val dtcCodes: List<String>,
+    val pendingCodes: List<String> = emptyList(),
     /** متوسط حرارة الماء أثناء القياس (°C). */
     val coolantC: Float?,
     /** أرقام كل بنك في كل خطوة. */
@@ -277,6 +278,7 @@ class FuelTrimStore(private val file: File) {
         o.put("causes", JSONArray(r.causes.map { it.key }))
         if (r.dtcCount != null) o.put("dtcCount", r.dtcCount) else o.put("dtcCount", JSONObject.NULL)
         o.put("dtcCodes", JSONArray(r.dtcCodes))
+        o.put("pendingCodes", JSONArray(r.pendingCodes))
         if (r.coolantC != null) o.put("coolant", r.coolantC.toDouble()) else o.put("coolant", JSONObject.NULL)
         val banks = JSONArray()
         r.banks.forEach { b ->
@@ -355,6 +357,9 @@ class FuelTrimStore(private val file: File) {
             },
             dtcCount = if (o.isNull("dtcCount")) null else o.optInt("dtcCount"),
             dtcCodes = (o.optJSONArray("dtcCodes") ?: JSONArray()).let { arr2 ->
+                (0 until arr2.length()).map { arr2.optString(it) }
+            },
+            pendingCodes = (o.optJSONArray("pendingCodes") ?: JSONArray()).let { arr2 ->
                 (0 until arr2.length()).map { arr2.optString(it) }
             },
             coolantC = optFloat(o, "coolant"),

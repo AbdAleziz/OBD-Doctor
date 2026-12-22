@@ -55,6 +55,7 @@ class BackupManager(
         val doc = buildBackupDocument(payload, appVersion, System.currentTimeMillis())
         val plain = doc.toString()
         val pw = password?.trim().orEmpty()
+        require(pw.isEmpty() || pw.length >= BackupCrypto.MIN_PASSWORD_CHARS) { "password too short" }
         return if (pw.isEmpty()) plain else BackupCrypto.encrypt(plain, pw).toString()
     }
 

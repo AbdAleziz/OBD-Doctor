@@ -55,13 +55,16 @@ import com.obddoctor.data.LogSession
 import com.obddoctor.data.SnapshotKind
 import com.obddoctor.data.diffSnapshots
 import com.obddoctor.obd.DtcDb
+import com.obddoctor.obd.FreezeFrame
 import com.obddoctor.obd.Pid
+import com.obddoctor.obd.UnitPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
@@ -435,6 +438,7 @@ private fun SessionPage(vm: ObdViewModel, id: String, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FaultLogPage(vm: ObdViewModel, onRepair: (String, String) -> Unit, onBack: () -> Unit) {
+    val prefs = vm.settings.collectAsStateWithLifecycle().value.units
     val log by vm.faultLog.collectAsStateWithLifecycle()
     var compare by rememberSaveable { mutableStateOf(false) }
     var selA by remember { mutableStateOf<FaultSnapshot?>(null) }
@@ -490,7 +494,7 @@ private fun FaultLogPage(vm: ObdViewModel, onRepair: (String, String) -> Unit, o
             Card { Text(stringResource(R.string.log_faults_empty), fontSize = 14.sp, color = Ink.muted) }
         } else {
             log.forEach { snap ->
-                SnapshotRow(snap, compare, selA?.id == snap.id, selB?.id == snap.id) {
+                SnapshotRow(snap, compare, selA?.id == snap.id, selB?.id == snap.id, prefs) {
                     if (!compare) return@SnapshotRow
                     if (selA == null || selA?.id == snap.id) {
                         selA = snap
@@ -529,6 +533,7 @@ private fun SnapshotRow(
     compare: Boolean,
     isA: Boolean,
     isB: Boolean,
+    prefs: UnitPrefs,
     onPick: () -> Unit,
 ) {
     val color = when {
@@ -624,8 +629,37 @@ private fun SnapshotRow(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+        SavedFreeze(snap, prefs)
     }
     Spacer(Modifier.height(8.dp))
+}
+
+/** إطار التجميد المحفوظ مع اللقطة: يُفتح بالضغط على عنوانه. */
+@Composable
+private fun SavedFreeze(snap: FaultSnapshot, prefs: UnitPrefs) {
+    if (snap.freezeDtc == null && snap.freeze.isEmpty()) return
+    var open by remember(snap.id) { mutableStateOf(false) }
+    Text(
+        listOfNotNull(stringResource(R.string.freeze_card_title), snap.freezeDtc).joinToString(" — ") +
+            if (open) " ▲" else " ▼",
+        fontSize = 14.sp,
+        color = Ink.warn,
+        modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 10.dp),
+    )
+    if (!open) return
+    // ترتيب العرض هو ترتيب الأهمية، لا ترتيب التخزين
+    FreezeFrame.PIDS.forEach { p ->
+        val v = snap.freeze[p.name] ?: return@forEach
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            Text(stringResource(p.labelRes), fontSize = 13.sp, color = Ink.textDim, modifier = Modifier.weight(1f))
+            Text(
+                String.format(Locale.US, "%.1f %s", displayValue(p, v, prefs) ?: v, displayUnit(p, prefs)),
+                fontSize = 13.sp,
+                fontFamily = Mono,
+                color = Ink.text,
+            )
+        }
+    }
 }
 
 /** نتيجة المقارنة بين لقطتين. */

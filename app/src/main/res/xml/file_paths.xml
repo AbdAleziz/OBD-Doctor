@@ -4,4 +4,6 @@
     <files-path name="sessions" path="sessions/" />
     <!-- تقارير الفحص (PDF) -->
     <files-path name="reports" path="reports/" />
+    <!-- ملفات التحديثات (APK) — تُشارَك مع مثبّت النظام بصلاحية قراءة مؤقتة فقط -->
+    <cache-path name="updates" path="updates/" />
 </paths>

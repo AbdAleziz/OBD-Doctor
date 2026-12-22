@@ -503,10 +503,12 @@ private fun ResultBlock(r: FuelTrimResult) {
             )
         }
         // كود خليط فقير مخزّن + تعديل موجب عالٍ: يُذكر السبب المحتمل صراحةً في الحكم
-        FuelTrimAnalysis.leanCodeLinks(r.banks, r.dtcCodes).forEach { link ->
+        FuelTrimAnalysis.leanCodeLinks(r.banks, r.dtcCodes, r.pendingCodes).forEach { link ->
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(R.string.ft_lean_link, link.code, trimText(link.totalPct), bankLabel(link.bank)),
+                stringResource(
+                    if (link.pending) R.string.ft_lean_link_pending else R.string.ft_lean_link,
+                    link.code, trimText(link.totalPct), bankLabel(link.bank)),
                 fontSize = 14.sp,
                 color = Ink.bad,
                 fontWeight = FontWeight.Medium,

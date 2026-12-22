@@ -159,7 +159,9 @@ fun checkBackupDocument(text: String, password: String?): BackupCheck {
         return BackupCheck.Invalid(BackupProblem.UNSUPPORTED_FORMAT)
     }
     val plain = if (root.optBoolean("encrypted")) {
-        val pw = password ?: return BackupCheck.Invalid(BackupProblem.WRONG_PASSWORD)
+        // نفس التقليم الذي يطبّقه التصدير، وإلا فشل فتح ملف كلمة مروره بمسافة طرفية
+        val pw = password?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return BackupCheck.Invalid(BackupProblem.WRONG_PASSWORD)
         val decrypted = BackupCrypto.decrypt(root, pw)
             ?: return BackupCheck.Invalid(BackupProblem.WRONG_PASSWORD)
         decrypted
@@ -173,7 +175,10 @@ fun checkBackupDocument(text: String, password: String?): BackupCheck {
         ?: return BackupCheck.Invalid(BackupProblem.MISSING_PAYLOAD)
     val expected = doc.optString("checksum")
     val actual = "sha256:" + sha256Hex(canonicalJson(payload))
-    if (expected.isNotBlank() && expected != actual) {
+    // البصمة إلزامية: لو كانت اختيارية لتجاوزها ملف معدَّل بحذف الحقل ببساطة.
+    // (هي تكشف التلف فقط؛ للحماية من التلاعب المتعمّد يلزم التشفير بكلمة مرور.)
+    if (expected.isBlank()) return BackupCheck.Invalid(BackupProblem.CHECKSUM_MISMATCH, actual)
+    if (expected != actual) {
         return BackupCheck.Invalid(BackupProblem.CHECKSUM_MISMATCH, actual)
     }
     val schema = doc.optInt("schemaVersion", 0)

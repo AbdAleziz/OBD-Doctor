@@ -633,6 +633,7 @@
     <string name="bk_password">كلمة مرور النسخة</string>
     <string name="bk_password_optional">كلمة مرور الملف (إن كان مشفّراً)</string>
     <string name="bk_export_ok">تم تصدير النسخة</string>
+    <string name="bk_password_short">كلمة المرور قصيرة: ثمانية أحرف على الأقل</string>
     <string name="bk_export_failed">تعذّر تصدير النسخة</string>
     <string name="bk_import_done">تم الاستيراد</string>
     <string name="bk_import_failed">تعذّر قراءة الملف</string>
@@ -861,6 +862,7 @@
     <string name="ft_saved_none">لا توجد نتائج محفوظة لهذه السيارة</string>
     <string name="ft_dtc_count">أكواد مخزنة: %1$d</string>
     <string name="ft_lean_link">الكود %1$s (خليط فقير) مخزّن مع تعديل وقود موجب %2$s في %3$s: القراءة تؤيد الكود. السبب المحتمل: تسريب هواء في خط السحب، أو ضعف في تغذية الوقود، أو حساس هواء (MAF) متسخ</string>
+    <string name="ft_lean_link_pending">الكود %1$s (خليط فقير) قيد الانتظار (لم يتأكد بعد) مع تعديل وقود موجب %2$s في %3$s: القراءة تؤيد الكود. السبب المحتمل: تسريب هواء في خط السحب، أو ضعف في تغذية الوقود، أو حساس هواء (MAF) متسخ</string>
     <string name="ft_lean_link_vacuum">نمط التعديل (أسوأ عند اللاحم ويتحسن مع السرعة) يرجّح تسريب هواء</string>
     <string name="ft_lean_link_fuel">نمط التعديل (موجب في الخطوتين بلا تحسن) يرجّح ضعف تغذية الوقود أو حساس هواء متسخاً</string>
     <string name="ft_report_verdict">الحكم</string>
@@ -1178,4 +1180,37 @@
     <string name="look_sunset_f3">حيوي وملفت</string>
     <string name="extra_unit_all">الكل</string>
     <string name="extra_demo_warn">تنبيه: هذا الوضع يعرض أرقاماً وهمية (دورات، حرارة، بطارية…) وليست من سيارتك. الغرض منه فقط تجربة شكل التطبيق بدون سيارة. أطفئه قبل فحص سيارة حقيقية حتى لا تعتمد على قراءات غير صحيحة.</string>
+
+    <!-- ===== التحديثات (إصدارات GitHub Releases) ===== -->
+    <string name="upd_section_title">التحديثات</string>
+    <string name="upd_current_version">الإصدار الحالي</string>
+    <string name="upd_version_value">%1$s (%2$d)</string>
+    <string name="upd_check_button">تحقق من التحديثات</string>
+    <string name="upd_checking">جارٍ التحقق…</string>
+    <string name="upd_available_title">يتوفّر تحديث جديد</string>
+    <string name="upd_version_label">الإصدار</string>
+    <string name="upd_size_label">الحجم</string>
+    <string name="upd_size_value">%1$s م.ب</string>
+    <string name="upd_notes_label">ملاحظات الإصدار</string>
+    <string name="upd_update_now">تحديث الآن</string>
+    <string name="upd_later">لاحقاً</string>
+    <string name="upd_up_to_date">أنت على أحدث إصدار</string>
+    <string name="upd_check_failed">تعذّر التحقق من التحديثات</string>
+    <string name="upd_offline">لا يوجد اتصال بالإنترنت</string>
+    <string name="upd_bad_response">تعذّرت قراءة بيانات التحديث</string>
+    <string name="upd_downloading">جارٍ تنزيل التحديث</string>
+    <string name="upd_of">من</string>
+    <string name="upd_cancel_download">إلغاء التنزيل</string>
+    <string name="upd_download_failed">فشل تنزيل التحديث</string>
+    <string name="upd_retry">إعادة المحاولة</string>
+    <string name="upd_verify_failed">فشل التحقق من ملف التحديث</string>
+    <string name="upd_no_space">لا توجد مساحة كافية لتنزيل التحديث</string>
+    <string name="upd_recording_active">لا يمكن بدء التنزيل أثناء تسجيل جلسة الفحص</string>
+    <string name="upd_install_permission_title">السماح بتثبيت التطبيقات</string>
+    <string name="upd_install_permission_body">لتثبيت التحديث يلزم السماح لهذا التطبيق بتثبيت التطبيقات من مصادر غير معروفة. ستفتح إعدادات النظام؛ بعد السماح ارجع إلى التطبيق ليكمل التثبيت تلقائياً.</string>
+    <string name="upd_open_settings">فتح الإعدادات</string>
+    <string name="upd_install_failed">تعذّر فتح مثبّت النظام</string>
+    <string name="upd_notify_channel">تحديثات التطبيق</string>
+    <string name="upd_notify_title">تحديث جديد متاح</string>
+    <string name="upd_notify_text">الإصدار %1$s جاهز للتثبيت</string>
 </resources>

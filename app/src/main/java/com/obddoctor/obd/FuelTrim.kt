@@ -185,6 +185,8 @@ data class TrimRun(
     val dtcCount: Int? = null,
     /** أكواد الأعطال المخزنة. */
     val dtcCodes: List<String> = emptyList(),
+    /** أكواد «قيد الانتظار» (وضع 07). */
+    val pendingCodes: List<String> = emptyList(),
 )
 
 /** نتيجة التحليل الكاملة: الحكم والأرقام والأسباب. */
@@ -211,6 +213,8 @@ data class FuelTrimResult(
     val idleSamples: Int,
     /** عدد عيّنات خطوة السرعة. */
     val cruiseSamples: Int,
+    /** أكواد «قيد الانتظار» (وضع 07). */
+    val pendingCodes: List<String> = emptyList(),
 )
 
 /**
@@ -228,6 +232,8 @@ data class LeanCodeLink(
     val totalPct: Float,
     /** ما يرجّحه نمط التعديل: [TrimCauseId.VACUUM_LEAK] أو [TrimCauseId.WEAK_FUEL]، وإلا null (نمط غير حاسم). */
     val pattern: TrimCauseId?,
+    /** true إن كان الكود قيد الانتظار فقط (لم يتأكد ويُخزَّن بعد). */
+    val pending: Boolean = false,
 )
 
 /**
@@ -241,22 +247,27 @@ object FuelTrimAnalysis {
     /**
      * يربط أكواد الخليط الفقير المخزنة بالتعديل الموجب العالي.
      *
-     * يُربط الكود فقط إذا: كان مخزناً، وفي بنكه تعديل مقيس، وأعلى مجموع موجب فيه
+     * يُربط الكود فقط إذا: كان مخزناً أو قيد الانتظار، وفي بنكه تعديل مقيس، وأعلى مجموع موجب فيه
      * لا يقل عن [FuelTrimConfig.LEAN_CODE_TRIM_MIN]. كود بلا تعديل مرتفع لا يُربط (قد يكون
      * عطلاً متقطعاً)، وتعديل مرتفع بلا كود لا يُربط (لا نخترع كوداً).
      * لا يُحكم على بنك لا قياس له (مثل P0174 في سيارة بنك واحد).
      */
-    fun leanCodeLinks(banks: List<BankTrim>, dtcCodes: List<String>): List<LeanCodeLink> {
+    fun leanCodeLinks(
+        banks: List<BankTrim>,
+        dtcCodes: List<String>,
+        pendingCodes: List<String> = emptyList(),
+    ): List<LeanCodeLink> {
         val stored = dtcCodes.map { it.trim().uppercase() }.toSet()
+        val waiting = pendingCodes.map { it.trim().uppercase() }.toSet()
         val out = ArrayList<LeanCodeLink>(2)
         for ((code, bank) in LEAN_CODE_BANK) {
-            if (code !in stored) continue
+            if (code !in stored && code !in waiting) continue
             val rows = banks.filter { it.bank == bank && it.total != null }
             val peak = rows.mapNotNull { it.total }.maxOrNull() ?: continue
             if (peak < FuelTrimConfig.LEAN_CODE_TRIM_MIN) continue
             val pattern = causesOf(rows, null)
                 .firstOrNull { it == TrimCauseId.VACUUM_LEAK || it == TrimCauseId.WEAK_FUEL }
-            out += LeanCodeLink(code, bank, peak, pattern)
+            out += LeanCodeLink(code, bank, peak, pattern, pending = code !in stored)
         }
         return out
     }
@@ -409,6 +420,7 @@ object FuelTrimAnalysis {
             causes = emptyList(),
             dtcCount = run.dtcCount,
             dtcCodes = run.dtcCodes,
+            pendingCodes = run.pendingCodes,
             coolantC = null,
             idleSamples = run.idle.size,
             cruiseSamples = run.cruise.size,
@@ -490,6 +502,7 @@ object FuelTrimAnalysis {
             causes = causesOf(judged, run.dtcCount),
             dtcCount = run.dtcCount,
             dtcCodes = run.dtcCodes,
+            pendingCodes = run.pendingCodes,
             coolantC = coolant,
             idleSamples = run.idle.size,
             cruiseSamples = run.cruise.size,

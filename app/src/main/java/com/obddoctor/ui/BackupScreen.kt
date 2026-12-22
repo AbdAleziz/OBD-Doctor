@@ -96,8 +96,13 @@ fun BackupScreen(vm: ObdViewModel, onBack: () -> Unit) {
 
     /** يبدأ التصدير (نفسه من الزر ومن شريط التذكير). */
     fun startExport() {
+        // التشفير المطلوب لا يتحوّل بصمت إلى نسخة مكشوفة: كلمة المرور القصيرة أو الفارغة تُرفض
+        if (encrypt && password.trim().length < com.obddoctor.data.BackupCrypto.MIN_PASSWORD_CHARS) {
+            notice = R.string.bk_password_short
+            return
+        }
         busy = true
-        vm.exportBackup(if (encrypt) password.ifBlank { null } else null) { text ->
+        vm.exportBackup(if (encrypt) password.trim() else null) { text ->
             busy = false
             if (text == null) {
                 notice = R.string.bk_export_failed
@@ -201,6 +206,7 @@ fun BackupScreen(vm: ObdViewModel, onBack: () -> Unit) {
                     { password = it.take(40) },
                     stringResource(R.string.bk_password),
                     modifier = Modifier.fillMaxWidth(),
+                    secret = true,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -227,6 +233,7 @@ fun BackupScreen(vm: ObdViewModel, onBack: () -> Unit) {
                 { password = it.take(40) },
                 stringResource(R.string.bk_password_optional),
                 modifier = Modifier.fillMaxWidth(),
+                secret = true,
             )
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
@@ -306,6 +313,7 @@ fun BackupScreen(vm: ObdViewModel, onBack: () -> Unit) {
             containerColor = Ink.surfaceHigh,
             title = { Text(stringResource(R.string.bk_mode_title), color = Ink.text, fontSize = 19.sp) },
             text = {
+                ProtectFromOverlays()
                 Column {
                     Text(
                         stringResource(R.string.bk_mode_body),
