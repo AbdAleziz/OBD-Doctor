@@ -27,6 +27,7 @@ class BackupManager(
     private val documents: WorkDocumentStore,
     private val reminders: ReminderStore,
     private val jobEvents: JobEventStore,
+    private val partPhotos: PartPhotoStore = PartPhotoStore(File(root, "partphotos")),
 ) {
 
     /** يبني حمولة النسخة: كل بيانات التطبيق في كائن JSON واحد. */
@@ -42,6 +43,7 @@ class BackupManager(
         payload.put("documents", JSONObject(documents.encodeAll(documents.list())))
         payload.put("reminders", JSONObject(reminders.encodeAll(reminderData())))
         payload.put("jobEvents", JSONObject(jobEvents.encodeAll(jobEvents.list())))
+        payload.put("partPhotos", partPhotos.exportJson())
         payload.put("settings", settingsJson(settings))
         return payload
     }
@@ -266,6 +268,13 @@ class BackupManager(
 
         if (!AtomicFiles.commit(writes)) {
             return ImportOutcome.Failed(BackupProblem.CORRUPT, "write")
+        }
+
+        // صور أماكن القطع: نسخة قديمة بلا هذا القسم لا تمسّ صور الجهاز
+        payload.optJSONArray("partPhotos")?.let { arr ->
+            val (new, gone) = partPhotos.importJson(arr, mode == ImportMode.REPLACE)
+            added += new
+            replaced += gone
         }
 
         // في وضع الاستبدال: حذف ملفات الجلسات التي لم تعد في النسخة (بعد نجاح الكتابة)

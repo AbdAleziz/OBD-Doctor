@@ -1211,4 +1211,20 @@
     <string name="upd_notify_channel">App updates</string>
     <string name="upd_notify_title">New update available</string>
     <string name="upd_notify_text">Version %1$s is ready to install</string>
+    <string name="part_photo">Location photo</string>
+    <string name="part_search">Where is it?</string>
+    <string name="part_camera">Take a photo</string>
+    <string name="part_gallery">Choose from gallery</string>
+    <string name="part_empty">No photo yet. Photograph the part when you find it so it shows next time.</string>
+    <string name="part_tap_hint">Tap the photo to mark the part</string>
+    <string name="part_need_car">Connect to the car to add a photo</string>
+    <string name="part_delete">Delete photo</string>
+    <string name="part_delete_confirm">Tap again to delete</string>
+    <string name="part_close">Close</string>
+    <string name="part_failed">Could not complete the action</string>
+    <string name="part_full">Could not save the photo (limit: 80 photos)</string>
+    <string name="loc_lang">en</string>
+    <string name="loc_show">Where is the fault?</string>
+    <string name="loc_front">▲ Front of car (left of drawing = driver side)</string>
+    <string name="loc_note">Approximate; varies by vehicle and engine. A code points to a circuit, not necessarily a bad part.</string>
 </resources>

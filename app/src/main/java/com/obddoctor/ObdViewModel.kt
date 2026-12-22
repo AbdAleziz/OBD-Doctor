@@ -68,6 +68,7 @@ import com.obddoctor.data.Ids
 import com.obddoctor.data.JobEvent
 import com.obddoctor.data.JobEventRecorder
 import com.obddoctor.data.JobEventStore
+import com.obddoctor.data.PartPhotoStore
 import com.obddoctor.data.JobStatus
 import com.obddoctor.data.OdometerPolicy
 import com.obddoctor.data.OdometerReading
@@ -393,7 +394,36 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
             documentStore,
             reminderStore,
             jobEventStore,
+            partPhotoStore,
         )
+    }
+
+    private val partPhotoStore by lazy { PartPhotoStore(File(dataRoot, "partphotos")) }
+
+    /** صور أماكن القطع التي أضافتها الورشة. */
+    val partPhotos by lazy { MutableStateFlow(runCatching { partPhotoStore.list() }.getOrDefault(emptyList())) }
+
+    fun partPhotoFile(id: String): File = partPhotoStore.file(id)
+
+    fun addPartPhoto(carKey: String, carTitle: String, code: String, jpg: ByteArray, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { partPhotoStore.add(carKey, carTitle, code, jpg, System.currentTimeMillis()) }
+                    .getOrDefault(false)
+            }
+            partPhotos.value = partPhotoStore.list()
+            onDone(ok)
+        }
+    }
+
+    fun markPartPhoto(id: String, x: Float, y: Float) {
+        runCatching { partPhotoStore.mark(id, x, y) }
+        partPhotos.value = partPhotoStore.list()
+    }
+
+    fun deletePartPhoto(id: String) {
+        runCatching { partPhotoStore.delete(id) }
+        partPhotos.value = partPhotoStore.list()
     }
 
     /** بيانات الورشة (الاسم والهاتف والعنوان والشعار) التي تظهر في ترويسة التقرير. */
@@ -2288,6 +2318,7 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { reminders.value = reminderStore.reminders() }
         runCatching { odometerReadings.value = reminderStore.readings() }
         runCatching { jobEvents.value = jobEventStore.list() }
+        runCatching { partPhotos.value = partPhotoStore.list() }
         refreshBackupReminder()
     }
 

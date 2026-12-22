@@ -76,7 +76,7 @@ fun FaultsScreen(vm: ObdViewModel, onOpenConnect: () -> Unit) {
     when (sub) {
         SUB_CODES -> CodesListPage(vm) { sub = SUB_MAIN }
         SUB_FREEZE -> FreezePage(vm, onOpenConnect) { sub = SUB_MAIN }
-        SUB_DB -> DbPage { sub = SUB_MAIN }
+        SUB_DB -> DbPage(vm) { sub = SUB_MAIN }
         else -> FaultsMain(vm, onOpenConnect, onOpen = { sub = it })
     }
 }
@@ -300,8 +300,8 @@ private fun CodesListPage(vm: ObdViewModel, onBack: () -> Unit) {
         } else if (f.done && f.items.isEmpty() && (f.permanent?.isEmpty() != false)) {
             Card { Text(stringResource(R.string.faults_none), fontSize = 19.sp, color = Ink.text) }
         }
-        f.items.forEach { FaultRow(it) }
-        f.permanent?.forEach { FaultRow(Fault(it, false)) }
+        f.items.forEach { FaultRow(vm, it) }
+        f.permanent?.forEach { FaultRow(vm, Fault(it, false)) }
         Spacer(Modifier.height(18.dp))
         OutlinedButton(
             onClick = { vm.readFaults() },
@@ -370,7 +370,7 @@ private fun FreezePage(vm: ObdViewModel, onOpenConnect: () -> Unit, onBack: () -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DbPage(onBack: () -> Unit) {
+private fun DbPage(vm: ObdViewModel, onBack: () -> Unit) {
     var q by rememberSaveable { mutableStateOf("") }
     var system by rememberSaveable { mutableStateOf("") } // "" = الكل، أو P / B / C / U
     var maker by rememberSaveable { mutableStateOf("") } // "" = كل الشركات
@@ -437,14 +437,14 @@ private fun DbPage(onBack: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.db_results, list.size), fontSize = 15.sp, color = Ink.muted)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(list, key = { it.first }) { (code, _) -> FaultRow(Fault(code, false)) }
+            items(list, key = { it.first }) { (code, _) -> FaultRow(vm, Fault(code, false)) }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
 
 @Composable
-private fun FaultRow(fault: Fault) {
+private fun FaultRow(vm: ObdViewModel, fault: Fault) {
     val dbLoaded by DtcDb.loaded.collectAsState()
     val info = remember(fault.code, dbLoaded) { DtcDb.find(fault.code) }
     val color: Color = when (info?.severity) {
@@ -506,6 +506,8 @@ private fun FaultRow(fault: Fault) {
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
+            FaultMap(fault.code)
+            PartActions(vm, fault.code)
         }
     }
     HorizontalDivider(color = Ink.line)

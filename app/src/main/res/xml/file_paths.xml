@@ -6,4 +6,6 @@
     <files-path name="reports" path="reports/" />
     <!-- ملفات التحديثات (APK) — تُشارَك مع مثبّت النظام بصلاحية قراءة مؤقتة فقط -->
     <cache-path name="updates" path="updates/" />
+    <!-- صورة الكاميرا المؤقتة لمكان القطعة -->
+    <cache-path name="partcapture" path="partcapture/" />
 </paths>

@@ -1213,4 +1213,20 @@
     <string name="upd_notify_channel">تحديثات التطبيق</string>
     <string name="upd_notify_title">تحديث جديد متاح</string>
     <string name="upd_notify_text">الإصدار %1$s جاهز للتثبيت</string>
+    <string name="part_photo">صورة المكان</string>
+    <string name="part_search">وين مكانها؟</string>
+    <string name="part_camera">تصوير بالكاميرا</string>
+    <string name="part_gallery">اختيار من المعرض</string>
+    <string name="part_empty">لا توجد صورة بعد. صوّر القطعة عندما تجدها لتظهر في المرة القادمة.</string>
+    <string name="part_tap_hint">اضغط على الصورة لوضع العلامة على القطعة</string>
+    <string name="part_need_car">صِل السيارة لإضافة صورة</string>
+    <string name="part_delete">حذف الصورة</string>
+    <string name="part_delete_confirm">اضغط مرة أخرى للحذف</string>
+    <string name="part_close">إغلاق</string>
+    <string name="part_failed">تعذّر إتمام العملية</string>
+    <string name="part_full">تعذّر حفظ الصورة (الحد ٨٠ صورة)</string>
+    <string name="loc_lang">ar</string>
+    <string name="loc_show">أين مكان العطل؟</string>
+    <string name="loc_front">▲ مقدمة السيارة (يسار الرسم = جهة السائق)</string>
+    <string name="loc_note">الموقع تقريبي ويختلف حسب السيارة والمحرك. الكود يدل على الدائرة وليس بالضرورة على القطعة التالفة.</string>
 </resources>

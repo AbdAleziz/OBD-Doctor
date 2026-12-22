@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -109,17 +109,43 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
-      # بعد نجاح البناء على الفرع الرئيسي: ينشر الـ APK في تبويب Releases تلقائياً.
-      # prerelease: true حتى لا يصل بناء الدفع العادي إلى المستخدمين:
-      # إصدارات التحديث للمستخدمين هي فقط إصدارات الوسوم (v*.*.*) في release.yml.
+      # بعد نجاح البناء على الفرع الرئيسي: إصدار رسمي (Latest) مع update.json،
+      # فيصل التحديث إلى كل المستخدمين. كل دفع إلى main يُنشر لهم مباشرة.
+      - name: التحقق من التوقيع وتوليد update.json
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        env:
+          TAG: build-${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          APK_NAME="ObdDoctor-${APP_VERSION_NAME}.apk"
+          APK="release/$APK_NAME"
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          OUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
+          echo "$OUT"
+          echo "$OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" || { echo "التوقيع v2 غير موجود" >&2; exit 1; }
+          if echo "$OUT" | grep -qi "CN=Android Debug"; then echo "الـ APK موقَّع بمفتاح debug!" >&2; exit 1; fi
+          jq -n \
+            --argjson versionCode "$APP_VERSION_CODE" \
+            --arg versionName "$APP_VERSION_NAME" \
+            --arg apkUrl "https://github.com/$REPO/releases/download/$TAG/$APK_NAME" \
+            --argjson size "$(stat -c%s "$APK")" \
+            --arg sha256 "$(sha256sum "$APK" | cut -d' ' -f1)" \
+            '{versionCode: $versionCode, versionName: $versionName, apkUrl: $apkUrl, size: $size, sha256: $sha256, notes: ""}' \
+            > release/update.json
+          cat release/update.json
+
       - name: نشر Release على GitHub
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          prerelease: true
+          prerelease: false
+          make_latest: true
           tag_name: build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           name: ObdDoctor ${{ env.APP_VERSION_NAME }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: release/*.apk
+          files: |
+            release/*.apk
+            release/update.json
