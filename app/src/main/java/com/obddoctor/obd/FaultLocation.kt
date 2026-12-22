@@ -47,11 +47,19 @@ object FaultLocation {
         0x0700..0x0799 to gearbox,
     )
 
+    // العجلات حسب أسماء SAE في dtc/generic.tsv: الحساس وتغذيته وقرص الإشارة في نفس الموقع
+    private val leftFront = spot("حساس سرعة العجلة الأمامية اليسرى ودائرته", "Left front wheel speed sensor circuit", .10f to .24f)
+    private val rightFront = spot("حساس سرعة العجلة الأمامية اليمنى ودائرته", "Right front wheel speed sensor circuit", .90f to .24f)
+    private val leftRear = spot("حساس سرعة العجلة الخلفية اليسرى ودائرته", "Left rear wheel speed sensor circuit", .10f to .78f)
+    private val rightRear = spot("حساس سرعة العجلة الخلفية اليمنى ودائرته", "Right rear wheel speed sensor circuit", .90f to .78f)
+    private val rearPair = spot("حساس سرعة العجلات الخلفية ودائرته", "Rear wheel speed sensor circuit", .10f to .78f, .90f to .78f)
+
     private val wheels = mapOf(
-        "C0035" to spot("حساس سرعة الإطار الأمامي الأيسر", "Left front wheel speed sensor", .10f to .24f),
-        "C0040" to spot("حساس سرعة الإطار الأمامي الأيمن", "Right front wheel speed sensor", .90f to .24f),
-        "C0045" to spot("حساس سرعة الإطار الخلفي الأيسر", "Left rear wheel speed sensor", .10f to .78f),
-        "C0050" to spot("حساس سرعة الإطار الخلفي الأيمن", "Right rear wheel speed sensor", .90f to .78f),
+        "C0030" to leftFront, "C0031" to leftFront, "C0032" to leftFront,
+        "C0033" to rightFront, "C0034" to rightFront, "C0035" to rightFront,
+        "C0036" to leftRear, "C0037" to leftRear, "C0038" to leftRear,
+        "C0039" to rightRear, "C003A" to rightRear, "C003B" to rightRear,
+        "C003C" to rearPair, "C003D" to rearPair, "C003E" to rearPair,
     )
 
     /** null = لا نعرف الموقع؛ لا نخمّن. أكواد الشركات (P1xxx وغيرها) لا تُرسم. */
